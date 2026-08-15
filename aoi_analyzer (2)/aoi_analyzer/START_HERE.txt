@@ -1,0 +1,25 @@
+AOI ANALYZER
+============
+
+WINDOWS
+    Double-click:  Start AOI Analyzer.bat
+
+MAC / LINUX
+    Double-click:  start-aoi-analyzer.command
+    (Mac: if it refuses, right-click > Open, then Open again)
+
+That's all. Your browser opens on its own. The first run offers to install
+the libraries it needs; say yes and wait a minute.
+
+Keep the black terminal window open while you work. Closing it stops the app.
+
+
+NO PYTHON?
+    Get it from  https://www.python.org/downloads
+    On Windows, tick "Add python.exe to PATH" on the FIRST installer screen.
+    That one checkbox prevents most setup problems.
+
+
+Files are read from your disk. Nothing is uploaded anywhere.
+
+Command line instead? See README.md for run.py.

@@ -1,0 +1,20 @@
+t_utc,t_ms,label,target,context,x,y
+2026-04-28 13:55:51.753,134019.0,Initialize Uplink,Initialize Uplink in unknown,unknown,711,653
+2026-04-28 13:56:57.803,200069.0,B.Saccades,B.Saccades in Left Sidebar,sidebar,1571,298
+2026-04-28 13:56:59.886,202152.0,Next,Next in Left Sidebar,sidebar,1861,871
+2026-04-28 13:57:11.151,213417.0,C.Fixations,C.Fixations in Left Sidebar,sidebar,1560,324
+2026-04-28 13:57:12.891,215157.0,Next Section,Next Section in Left Sidebar,sidebar,1813,858
+2026-04-28 13:58:04.581,266847.0,B.Pupil Size,B.Pupil Size in Left Sidebar,sidebar,1590,317
+2026-04-28 13:58:06.180,268446.0,Next,Next in Left Sidebar,sidebar,1840,847
+2026-04-28 13:58:15.345,277611.0,B.Pupil Size,B.Pupil Size in Left Sidebar,sidebar,1574,329
+2026-04-28 13:58:17.363,279629.0,Next Section,Next Section in Left Sidebar,sidebar,1818,873
+2026-04-28 13:59:37.471,359737.0,B.Geometric Progression,B.Geometric Progression in Left Sidebar,sidebar,1611,338
+2026-04-28 13:59:39.004,361270.0,Next,Next in Left Sidebar,sidebar,1843,858
+2026-04-28 13:59:58.402,380668.0,A.Pupil Center,A.Pupil Center in Left Sidebar,sidebar,1619,296
+2026-04-28 13:59:59.758,382024.0,B.Corneal Reflections,B.Corneal Reflections in Left Sidebar,sidebar,1616,345
+2026-04-28 14:00:05.035,387301.0,Next Section,Next Section in Left Sidebar,sidebar,1811,853
+2026-04-28 14:00:18.951,401217.0,A.Scanpath,A.Scanpath in Left Sidebar,sidebar,1593,313
+2026-04-28 14:00:19.968,402234.0,B.Heat Map,B.Heat Map in Left Sidebar,sidebar,1595,356
+2026-04-28 14:00:20.818,403084.0,C.Fixations,C.Fixations in Left Sidebar,sidebar,1594,384
+2026-04-28 14:00:22.467,404733.0,Next,Next in Left Sidebar,sidebar,1852,863
+2026-04-28 14:00:40.433,422699.0,B.Peripheral vision,B.Peripheral vision in Left Sidebar,sidebar,1621,289
