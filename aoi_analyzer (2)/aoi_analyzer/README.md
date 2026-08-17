@@ -187,15 +187,7 @@ supported. The `.aois` path keeps all vertices and all keyframes, so polygons
 stay polygons and moving AOIs stay moving.
 
 ---
-
-## 10. Not built yet
-
-Sequence extraction, dwell and transition metrics, the factual description
-layer, and the desktop UI.
-
----
-
-## 11. Features from the literature
+## 10. Features from the literature
 
 Step four offers 56 measures drawn from nine published studies. Each shows how
 it is computed and what the papers claim it means.
