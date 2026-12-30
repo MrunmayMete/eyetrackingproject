@@ -40,6 +40,7 @@ type Inspection = {
     dynamic: number;
     merged_ids?: Record<string, unknown>;
   };
+  health_checks: HealthCheck[];
 };
 type Feature = {
   id: string;
@@ -89,6 +90,16 @@ type BatchResponse = {
   issues: Record<string, string[]>;
   reports: Report[];
   out_dir: string;
+  health_checks: HealthCheck[];
+};
+type HealthCheck = {
+  id: string;
+  title: string;
+  component: string;
+  status: "running" | "passed" | "warning" | "failed" | "skipped";
+  detail: string;
+  category: string;
+  recommendation?: string;
 };
 type AoiFeatureRow = {
   aoi: string;
@@ -197,6 +208,9 @@ function formatSize(bytes: number): string {
 }
 
 function App() {
+  const [started, setStarted] = useState(false);
+  const [testingProfile, setTestingProfile] = useState(false);
+  const [healthChecks, setHealthChecks] = useState<HealthCheck[]>([]);
   const [files, setFiles] = useState<FileSelections>({});
   const [folderMode, setFolderMode] = useState(false);
   const [idPattern, setIdPattern] = useState("(\\d+)");
@@ -229,7 +243,6 @@ function App() {
       .then((result) => {
         if (active) {
           setListing(result);
-          setManualPath(picker.path || result.path);
         }
       })
       .catch((cause: Error) => {
@@ -276,7 +289,9 @@ function App() {
   }
 
   function openPicker(key: FileKey, kind: string, directory = false) {
-    setPicker({ key, kind, directory, path: files[key] ?? "" });
+    const path = files[key] ?? "";
+    setManualPath(path);
+    setPicker({ key, kind, directory, path });
     setListing(null);
     setPickerError("");
   }
@@ -292,10 +307,39 @@ function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function mergeHealthChecks(incoming: HealthCheck[]) {
+    setHealthChecks((current) => {
+      const merged = new Map(current.map((check) => [check.id, check]));
+      incoming.forEach((check) => merged.set(check.id, check));
+      return [...merged.values()];
+    });
+  }
+
+  function recordHealthFailure(id: string, title: string, fallbackComponent: string, detail: string) {
+    const sourceFile = detail.match(/core[\\/](\w+)\.py/i)?.[1];
+    mergeHealthChecks([{
+      id,
+      title,
+      component: sourceFile ? `core.${sourceFile}` : fallbackComponent,
+      status: "failed",
+      detail: detail.split("\n")[0],
+      category: "app_or_input",
+      recommendation: "Check the selected data and settings; if they are valid, inspect the server traceback for this component.",
+    }]);
+  }
+
   async function inspect() {
     if (!files.gaze || !files.aoi) return;
     setBusy("inspect");
     setError("");
+    if (testingProfile) mergeHealthChecks([{
+      id: "api-inspect",
+      title: "File inspection request",
+      component: "FastAPI / inspection API",
+      status: "running",
+      detail: "Checking file access and parser responses…",
+      category: "app",
+    }]);
     try {
       const body: Record<string, string> = { gaze: files.gaze, aoi: files.aoi };
       if (files.clicks && !embedded) body.clicks = files.clicks;
@@ -304,10 +348,13 @@ function App() {
         body: JSON.stringify(body),
       });
       setInspection(result);
+      if (testingProfile) setHealthChecks(result.health_checks);
       setUnlocked((current) => Math.max(current, 3));
       setStep(1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not read the selected files.");
+      const message = cause instanceof Error ? cause.message : "Could not read the selected files.";
+      setError(message);
+      if (testingProfile) recordHealthFailure("api-inspect", "File inspection request", "FastAPI / core.ingest", message);
     } finally {
       setBusy("");
     }
@@ -348,19 +395,30 @@ function App() {
     setError("");
     setReport(null);
     setBatchResult(null);
+    if (testingProfile) mergeHealthChecks([{
+      id: "analysis-returned",
+      title: "Analysis pipeline completed",
+      component: "core.batch.process_participant",
+      status: "running",
+      detail: "Running cleaning, click/section, and AOI checks…",
+      category: "app",
+    }]);
     try {
-      const result = await request<{ ok: boolean; error?: string; report?: Report; out_dir: string }>("/api/run", {
+      const result = await request<{ ok: boolean; error?: string; report?: Report; out_dir: string; health_checks: HealthCheck[] }>("/api/run", {
         method: "POST",
         body: JSON.stringify({ ...buildConfig(), job, features: selectedFeatures }),
       });
       if (!result.ok || !result.report) throw new Error(result.error || "The analysis did not complete.");
       setReport(result.report);
       setOutputDir(result.out_dir);
+      if (testingProfile) mergeHealthChecks(result.health_checks);
       setProgress({ stage: "Done", frac: 1, done: true });
       setUnlocked(4);
       setStep(4);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The analysis failed.");
+      const message = cause instanceof Error ? cause.message : "The analysis failed.";
+      setError(message);
+      if (testingProfile) recordHealthFailure("analysis-returned", "Analysis pipeline completed", "core.batch.process_participant", message);
     } finally {
       setBusy("");
       setJobId("");
@@ -373,6 +431,14 @@ function App() {
     setError("");
     setReport(null);
     setBatchResult(null);
+    if (testingProfile) mergeHealthChecks([{
+      id: "batch-processing",
+      title: "Cohort processing",
+      component: "core.batch.run_batch",
+      status: "running",
+      detail: "Matching files and processing participants…",
+      category: "app",
+    }]);
     try {
       const result = await request<BatchResponse>("/api/batch", {
         method: "POST",
@@ -385,10 +451,13 @@ function App() {
       });
       setBatchResult(result);
       setOutputDir(result.out_dir);
+      if (testingProfile) mergeHealthChecks(result.health_checks);
       setUnlocked(4);
       setStep(4);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The batch failed.");
+      const message = cause instanceof Error ? cause.message : "The batch failed.";
+      setError(message);
+      if (testingProfile) recordHealthFailure("batch-processing", "Cohort processing", "core.batch.run_batch", message);
     } finally {
       setBusy("");
     }
@@ -406,6 +475,42 @@ function App() {
     setSelectedFeatures((current) => current.includes(id)
       ? current.filter((value) => value !== id)
       : [...current, id]);
+  }
+
+  if (!started) {
+    return (
+      <div className="welcome-shell">
+        <header className="welcome-top">
+          <div className="welcome-brand"><span className="brand-mark">A</span><strong>AOI Analyzer</strong></div>
+          <span className="privacy-chip"><span className="local-dot" /> LOCAL ONLY</span>
+        </header>
+        <main className="welcome-main">
+          <PageHeading eyebrow="EYE-TRACKING WORKSPACE" title="Welcome to AOI Analyzer"
+            subtitle="Analyze gaze, clicks, and areas of interest on this computer. Choose how you want to enter the app." />
+          <div className="welcome-options">
+            <article className="welcome-option">
+              <span className="welcome-option-icon">↗</span>
+              <span className="eyebrow">ANALYSIS WORKFLOW</span>
+              <h2>Analyze data</h2>
+              <p>Inspect a recording, choose cleaning and feature settings, then review participant or cohort results.</p>
+              <button className="button primary" onClick={() => { setTestingProfile(false); setStarted(true); }}>
+                Start analysis <span aria-hidden="true">→</span>
+              </button>
+            </article>
+            <article className="welcome-option test-option">
+              <span className="welcome-option-icon">✓</span>
+              <span className="eyebrow">MANUAL TESTING</span>
+              <h2>Testing profile</h2>
+              <p>Use your own data through the same workflow and see live health checks for file reading, analysis components, and output files.</p>
+              <button className="button primary" onClick={() => { setTestingProfile(true); setHealthChecks([]); setStarted(true); }}>
+                Test app health <span aria-hidden="true">→</span>
+              </button>
+            </article>
+          </div>
+          <div className="welcome-privacy"><span className="local-dot" /><span><strong>Your recordings stay local.</strong> The app reads files on this device; this profile reports checks, not a separate benchmark.</span></div>
+        </main>
+      </div>
+    );
   }
 
   return (
@@ -439,9 +544,14 @@ function App() {
       <main className="main-area">
         <header className="topbar">
           <span className="crumb">Workspace <span>/</span> {STEPS[step]}</span>
-          <span className="privacy-chip"><span className="local-dot" /> LOCAL ONLY</span>
+          <div className="topbar-right">
+            {testingProfile && <span className="testing-chip">TEST PROFILE</span>}
+            <button className="text-button home-button" onClick={() => { setStarted(false); setStep(0); }}>Welcome</button>
+            <span className="privacy-chip"><span className="local-dot" /> LOCAL ONLY</span>
+          </div>
         </header>
         <div className="content">
+          {testingProfile && <HealthPanel checks={healthChecks} />}
           {step === 0 && (
             <section>
               <PageHeading eyebrow="START AN ANALYSIS" title="Bring your recordings together"
@@ -658,13 +768,13 @@ function App() {
           <section className="file-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
             <header><div><h2 id="picker-title">{picker.directory ? "Choose a folder" : `Choose ${FILE_LABELS[picker.key].toLowerCase()}`}</h2><p>Browse files on this computer. Nothing is uploaded.</p></div><button className="icon-button" onClick={() => setPicker(null)} aria-label="Close">×</button></header>
             <div className="path-bar">
-              <button className="button secondary compact" disabled={!listing?.parent} onClick={() => listing?.parent && setPicker({ ...picker, path: listing.parent })}>↑ Up</button>
+              <button className="button secondary compact" disabled={!listing?.parent} onClick={() => { if (listing?.parent) { setManualPath(listing.parent); setPicker({ ...picker, path: listing.parent }); } }}>↑ Up</button>
               <span title={listing?.path}>{listing?.path ?? "Loading folder…"}</span>
             </div>
             {pickerError && <ErrorBanner message={pickerError} />}
             <div className="file-list">
               {picker.directory && listing && <button className="file-entry use-folder" onClick={() => chooseFile(picker.key, listing.path)}><span className="file-symbol">✓</span><strong>Use this folder</strong></button>}
-              {listing?.dirs.map((entry) => <button className="file-entry" key={entry.path} onClick={() => setPicker({ ...picker, path: entry.path })}><span className="file-symbol">▸</span><span>{entry.name}</span><small>Folder</small></button>)}
+              {listing?.dirs.map((entry) => <button className="file-entry" key={entry.path} onClick={() => { setManualPath(entry.path); setPicker({ ...picker, path: entry.path }); }}><span className="file-symbol">▸</span><span>{entry.name}</span><small>Folder</small></button>)}
               {!picker.directory && listing?.files.map((entry) => <button className="file-entry" key={entry.path} onClick={() => chooseFile(picker.key, entry.path)}><span className="file-symbol">▤</span><span>{entry.name}</span><small>{formatSize(entry.size ?? 0)}</small></button>)}
               {listing && listing.dirs.length === 0 && (picker.directory || listing.files.length === 0) && <p className="empty-files">No supported {picker.directory ? "folders" : "files"} here.</p>}
               {!listing && !pickerError && <p className="empty-files"><span className="spinner" /> Loading…</p>}
@@ -736,6 +846,42 @@ function ColumnList({ chosen, ambiguous, missing }: { chosen: Record<string, str
 
 function ErrorBanner({ message }: { message: string }) {
   return <div className="error-banner" role="alert"><span>!</span><p>{message}</p></div>;
+}
+
+function HealthPanel({ checks }: { checks: HealthCheck[] }) {
+  const counts = checks.reduce<Record<HealthCheck["status"], number>>((summary, check) => {
+    summary[check.status] += 1;
+    return summary;
+  }, { running: 0, passed: 0, warning: 0, failed: 0, skipped: 0 });
+  const overall = counts.failed > 0 ? "Needs attention" : counts.warning > 0 ? "Warnings to review" : checks.length > 0 ? "Checks passing" : "Waiting for data";
+  const overallClass = counts.failed > 0 ? "health-failed" : counts.warning > 0 ? "health-warning" : checks.length > 0 ? "health-passed" : "health-idle";
+
+  return (
+    <details className="health-panel" open>
+      <summary>
+        <span className={`health-indicator ${overallClass}`} />
+        <span className="health-summary"><strong>App health · {overall}</strong><small>{checks.length ? `${counts.passed} passed · ${counts.warning} warnings · ${counts.failed} failed` : "Checks appear here as you test with your data."}</small></span>
+        <span className="health-expand">Details</span>
+      </summary>
+      {checks.length === 0 ? (
+        <p className="health-empty">Start by inspecting a gaze file and AOI key. Each result will identify the component checked and any suggested next step.</p>
+      ) : (
+        <div className="health-check-list">
+          {checks.map((check) => (
+            <article className={`health-check health-${check.status}`} key={check.id}>
+              <span className="health-status">{check.status === "passed" ? "PASS" : check.status === "warning" ? "WARN" : check.status === "failed" ? "FAIL" : check.status === "running" ? "RUN" : "N/A"}</span>
+              <div className="health-check-content">
+                <strong>{check.title}</strong>
+                <span className="health-component">{check.component} · {check.category}</span>
+                <p>{check.detail}</p>
+                {check.recommendation && <p className="health-recommendation">Next: {check.recommendation}</p>}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </details>
+  );
 }
 
 function ProgressCard({ progress }: { progress: Progress | null }) {

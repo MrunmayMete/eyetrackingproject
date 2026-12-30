@@ -81,6 +81,7 @@ from core.aoi import describe_aois, load_aoi_key, load_aois_json          # noqa
 from core.batch import BatchConfig, process_participant, run_batch        # noqa: E402
 from core.clean import CleanConfig                                        # noqa: E402
 from core.clicks import SectionConfig, load_clicks                        # noqa: E402
+from core.health import analysis_health, batch_health, inspect_health     # noqa: E402
 from core.ingest import ColumnMap, load_gaze                              # noqa: E402
 
 STATE: dict = {"last_report": None, "out_dir": None}
@@ -207,6 +208,7 @@ def api_inspect(body: dict) -> dict:
         info["merged_ids"] = {k: v for k, v in (info.get("merged_ids") or {}).items()}
         out["aoi"] = info
 
+    out["health_checks"] = inspect_health(out)
     return out
 
 
@@ -287,7 +289,12 @@ def api_run(body: dict) -> dict:
     JOBS[job] = {"stage": "Done", "frac": 1.0, "done": True}
     STATE["last_report"] = report
     STATE["out_dir"] = cfg.output_dir
-    return {"ok": True, "report": report, "out_dir": cfg.output_dir}
+    return {
+        "ok": True,
+        "report": report,
+        "out_dir": cfg.output_dir,
+        "health_checks": analysis_health(report, cfg.output_dir, wanted),
+    }
 
 
 def api_run_batch(body: dict) -> dict:
@@ -299,7 +306,7 @@ def api_run_batch(body: dict) -> dict:
 
     result = run_batch(cfg)
     STATE["out_dir"] = cfg.output_dir
-    return {
+    response = {
         "ok": True,
         "processed": result["processed"],
         "failed": result["failed"],
@@ -312,6 +319,8 @@ def api_run_batch(body: dict) -> dict:
                     for r in result["results"]],
         "out_dir": cfg.output_dir,
     }
+    response["health_checks"] = batch_health(result)
+    return response
 
 
 ROUTES_GET = {"/api/browse": api_browse,

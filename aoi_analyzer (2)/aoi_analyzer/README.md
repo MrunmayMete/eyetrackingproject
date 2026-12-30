@@ -42,6 +42,12 @@ npm run build
 Files are selected and processed locally; they are not uploaded to a remote
 service. The command-line interface remains available through `run.py`.
 
+The welcome screen offers **Analyze data** and a **Testing profile**. The
+Testing profile runs health checks as you manually inspect and process your
+own files. Checks identify the relevant component and distinguish likely input
+problems from app/output failures; warnings do not automatically mean a code
+defect.
+
 Optional command-line check:
 
 ```bash

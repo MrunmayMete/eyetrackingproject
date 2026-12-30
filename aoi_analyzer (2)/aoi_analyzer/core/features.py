@@ -245,7 +245,9 @@ def compute(feature_ids: Iterable[str],
                 "dwell_per_kpx": (round(float(v["dur_ms"].sum()) / (area / 1000.0), 2)
                                   if area and area > 0 else None),
             })
-        table = pd.DataFrame(rows).sort_values("dwell_ms", ascending=False)
+        table = pd.DataFrame(rows)
+        if not table.empty:
+            table = table.sort_values("dwell_ms", ascending=False)
         values["aoi_table"] = table.to_dict("records")
         delivered.update(f for f in aoi_group if want(f))
 
