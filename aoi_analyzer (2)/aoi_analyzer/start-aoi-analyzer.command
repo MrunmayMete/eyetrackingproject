@@ -21,4 +21,4 @@ echo "  Starting AOI Analyzer..."
 echo "  Keep this window open while you work. Press Ctrl-C to stop."
 echo
 
-"$PY" app.py
+"$PY" web_server.py

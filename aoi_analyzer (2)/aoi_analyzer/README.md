@@ -12,12 +12,37 @@ Needs Python 3.10 or newer.
 cd aoi_analyzer
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install pandas numpy matplotlib openpyxl
+pip install -r requirements.txt
 ```
 
-`openpyxl` is only needed if your exports are Excel files.
+`openpyxl` is only needed if your exports are Excel files. FastAPI and Uvicorn
+power the local browser interface.
 
-Check it works:
+## 2. Local browser app
+
+Double-click `Start AOI Analyzer.bat` on Windows or `start-aoi-analyzer.command`
+on macOS/Linux. The app starts a server bound to `127.0.0.1` and opens the UI
+in your browser. Keep the terminal window open while using it.
+
+To start it from a terminal:
+
+```bash
+python web_server.py
+```
+
+The React interface is built into `frontend/dist` and served by the Python
+app. Node.js is only needed by developers rebuilding the interface:
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+Files are selected and processed locally; they are not uploaded to a remote
+service. The command-line interface remains available through `run.py`.
+
+Optional command-line check:
 
 ```bash
 python run.py --help
@@ -25,7 +50,7 @@ python run.py --help
 
 ---
 
-## 2. Look before you leap
+## 3. Look before you leap
 
 `inspect` reads your files and shows what it found. It processes nothing and
 writes nothing, so it is always safe to run first.
@@ -42,7 +67,7 @@ column mapping. **Read the mapping before going further.** Anything marked
 
 ---
 
-## 3. One participant
+## 4. One participant
 
 ```bash
 python run.py single "Recording2.csv" "AOI_Analysis_key.csv" \
@@ -64,7 +89,7 @@ python run.py single "Recording2.csv" "AOI_Analysis_key.csv" --embedded-clicks
 
 ---
 
-## 4. A whole cohort
+## 5. A whole cohort
 
 ```bash
 python run.py batch gaze_folder/ "AOI_Analysis_key.csv" \
@@ -89,7 +114,7 @@ combined, and `batch_summary.txt` covering the whole run.
 
 ---
 
-## 5. Section boundaries
+## 6. Section boundaries
 
 Sections are read from the click labels — the participant advances the task by
 clicking, so those clicks *are* the boundaries. Defaults match `Initialize` and
@@ -107,7 +132,7 @@ and that two is the legitimate question-contains-option nesting, which
 
 ---
 
-## 6. Options worth knowing
+## 7. Options worth knowing
 
 | Flag | Effect |
 |---|---|
@@ -120,7 +145,7 @@ and that two is the legitimate question-contains-option nesting, which
 
 ---
 
-## 7. Reading the output
+## 8. Reading the output
 
 `events_<id>.csv`, one row per retained gaze sample:
 
@@ -142,7 +167,7 @@ the first two clicks have zero coverage because calibration was still running.
 
 ---
 
-## 8. Using it as a library
+## 9. Using it as a library
 
 ```python
 from core.ingest import load_gaze
@@ -168,11 +193,11 @@ print(cleaned.methods_paragraph())
 ```
 
 Nothing in `core/` imports any UI, so it stays usable from a notebook, a
-script, or the desktop app that will wrap it.
+script, or the local browser app.
 
 ---
 
-## 9. Notes
+## 10. Notes
 
 **Nothing is deleted.** `cleaned.df` keeps every original row with a `retained`
 flag and a `drop_reason`, so you can always ask what was removed and why.
@@ -187,7 +212,7 @@ supported. The `.aois` path keeps all vertices and all keyframes, so polygons
 stay polygons and moving AOIs stay moving.
 
 ---
-## 10. Features from the literature
+## 11. Features from the literature
 
 Step four offers 56 measures drawn from nine published studies. Each shows how
 it is computed and what the papers claim it means.

@@ -28,5 +28,5 @@ echo   Starting AOI Analyzer...
 echo   Keep this window open while you work. Close it to stop.
 echo.
 
-%PY% app.py
+%PY% web_server.py
 if errorlevel 1 pause

@@ -1,16 +1,8 @@
 #!/usr/bin/env python3
-"""
-AOI Analyzer - single-file application.
+"""Legacy single-file browser interface and analysis API helpers.
 
-Run it:
-
-    python app.py
-
-It starts a local server, opens your browser, and serves the whole interface.
-Nothing leaves your machine: files are read from disk by path, never uploaded,
-which also means a 20 MB gaze export costs nothing to load.
-
-Stop it with Ctrl-C.
+The React/FastAPI local app is launched with ``python web_server.py``.
+Running this module directly still starts the previous built-in interface.
 """
 
 from __future__ import annotations
@@ -32,7 +24,8 @@ from urllib.parse import parse_qs, urlparse
 # clear instruction, or an offer to fix it, rather than a traceback.
 
 REQUIRED = [("pandas", "pandas"), ("numpy", "numpy"),
-            ("matplotlib", "matplotlib"), ("openpyxl", "openpyxl")]
+            ("matplotlib", "matplotlib"), ("openpyxl", "openpyxl"),
+            ("fastapi", "fastapi"), ("uvicorn", "uvicorn")]
 
 
 def _missing() -> list[str]:

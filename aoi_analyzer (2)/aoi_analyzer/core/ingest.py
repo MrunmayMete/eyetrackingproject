@@ -83,7 +83,10 @@ ROLE_PATTERNS: dict[str, list[tuple[str, int]]] = {
     "mouse_x": [(r"^mouse\s*position\s*x$", 100), (r"\bmouse.*\bx\b", 60)],
     "mouse_y": [(r"^mouse\s*position\s*y$", 100), (r"\bmouse.*\by\b", 60)],
     "participant": [(r"^participant\s*name$", 100), (r"\bparticipant\b", 60)],
-    "recording": [(r"^recording\s*name$", 100), (r"\brecording\b(?!.*timestamp)", 40)],
+    "recording": [
+        (r"^recording\s*name$", 100),
+        (r"\brecording\b(?!.*(?:timestamp|resolution))", 40),
+    ],
 }
 
 REQUIRED_ROLES = ("t", "gaze_x", "gaze_y")

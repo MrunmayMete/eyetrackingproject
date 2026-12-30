@@ -9,7 +9,7 @@ MAC / LINUX
     (Mac: if it refuses, right-click > Open, then Open again)
 
 That's all. Your browser opens on its own. The first run offers to install
-the libraries it needs; say yes and wait a minute.
+the Python libraries it needs; say yes and wait a minute.
 
 Keep the black terminal window open while you work. Closing it stops the app.
 
@@ -20,6 +20,7 @@ NO PYTHON?
     That one checkbox prevents most setup problems.
 
 
-Files are read from your disk. Nothing is uploaded anywhere.
+Files are read from your disk. Nothing is uploaded anywhere. Node.js is not
+needed to run the app.
 
 Command line instead? See README.md for run.py.
